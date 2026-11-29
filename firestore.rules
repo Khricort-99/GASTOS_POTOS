@@ -1,0 +1,343 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // Global Primitives & Static Validators (Zero DB reads)
+    // =========================================================================
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwnerUid(uid) {
+      return isVerifiedUser() && request.auth.uid == uid;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidInviteCode(code) {
+      return code is string && code.size() == 8 && code.matches('^[A-Z0-9]{8}$');
+    }
+
+    function isValidDateString(d) {
+      return d is string && d.size() == 10 && d.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidPartner(p) {
+      return p is string && p in ['el', 'ella'];
+    }
+
+    function isValidCategory(c) {
+      return c is string && c in ['Hogar', 'Supermercado', 'Salidas', 'Viajes', 'Servicios', 'Otros'];
+    }
+
+    function isValidCurrency(c) {
+      return c is string && c in ['CLP', 'ARS', 'COP', 'MXN', 'USD', 'EUR'];
+    }
+
+    function isValidAmount(n) {
+      return (n is int || n is float) && n >= 0 && n <= 1000000000000;
+    }
+
+    function isPositiveAmount(n) {
+      return (n is int || n is float) && n > 0 && n <= 1000000000000;
+    }
+
+    // Relational Master Gate helpers (DB reads — always evaluated AFTER auth & static validation)
+    function isHouseholdMember(householdId) {
+      return isVerifiedUser() &&
+        exists(/databases/$(database)/documents/households/$(householdId)/members/$(request.auth.uid));
+    }
+
+    function isHouseholdOwner(householdId) {
+      return isVerifiedUser() &&
+        get(/databases/$(database)/documents/households/$(householdId)).data.ownerId == request.auth.uid;
+    }
+
+    // =========================================================================
+    // Entity Validation Blueprints (Anti-Update-Gap: used on BOTH create & update)
+    // =========================================================================
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'activeHouseholdId', 'profile', 'mode', 'currency', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'displayName', 'activeHouseholdId', 'profile', 'mode', 'currency', 'createdAt', 'updatedAt'
+        ]) &&
+        data.uid == userId &&
+        data.uid == request.auth.uid &&
+        isValidId(data.uid) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        isValidId(data.activeHouseholdId) &&
+        data.profile is string && data.profile in ['ella', 'el'] &&
+        data.mode is string && data.mode in ['light', 'dark'] &&
+        isValidCurrency(data.currency) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidHousehold(data) {
+      return data.keys().hasAll(['name', 'ownerId', 'inviteCode', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['name', 'ownerId', 'inviteCode', 'createdAt', 'updatedAt']) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+        isValidId(data.ownerId) &&
+        isValidInviteCode(data.inviteCode) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidHouseholdMember(data, memberId) {
+      return data.keys().hasAll(['uid', 'displayName', 'role', 'joinedAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'role', 'inviteCodeUsed', 'joinedAt']) &&
+        data.uid == memberId &&
+        data.uid == request.auth.uid &&
+        isValidId(data.uid) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        data.role is string && data.role in ['owner', 'partner'] &&
+        (!('inviteCodeUsed' in data) || isValidInviteCode(data.inviteCodeUsed)) &&
+        data.joinedAt is timestamp;
+    }
+
+    function isValidInviteCodeDoc(data, code) {
+      return data.keys().hasAll(['code', 'householdId', 'householdName', 'createdBy', 'createdAt']) &&
+        data.keys().hasOnly(['code', 'householdId', 'householdName', 'createdBy', 'createdAt']) &&
+        data.code == code &&
+        isValidInviteCode(data.code) &&
+        isValidId(data.householdId) &&
+        data.householdName is string && data.householdName.size() >= 1 && data.householdName.size() <= 80 &&
+        isValidId(data.createdBy) &&
+        data.createdBy == request.auth.uid &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidExpense(data, householdId, expenseId) {
+      return data.keys().hasAll([
+          'id', 'householdId', 'title', 'category', 'totalAmount', 'paidBy', 'splitMode',
+          'elShareAmount', 'ellaShareAmount', 'date', 'isInstallment', 'installmentCount',
+          'elPaidAmount', 'ellaPaidAmount', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'householdId', 'title', 'category', 'totalAmount', 'paidBy', 'splitMode',
+          'elShareAmount', 'ellaShareAmount', 'date', 'isInstallment', 'installmentCount',
+          'elPaidAmount', 'ellaPaidAmount', 'isSample', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id == expenseId &&
+        isValidId(data.id) &&
+        data.householdId == householdId &&
+        isValidId(data.householdId) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        isValidCategory(data.category) &&
+        isPositiveAmount(data.totalAmount) &&
+        isValidPartner(data.paidBy) &&
+        data.splitMode is string && data.splitMode in ['50/50', 'custom'] &&
+        isValidAmount(data.elShareAmount) &&
+        isValidAmount(data.ellaShareAmount) &&
+        (data.elShareAmount + data.ellaShareAmount) <= (data.totalAmount + 0.05) &&
+        isValidDateString(data.date) &&
+        data.isInstallment is bool &&
+        data.installmentCount is int && data.installmentCount >= 1 && data.installmentCount <= 60 &&
+        isValidAmount(data.elPaidAmount) &&
+        isValidAmount(data.ellaPaidAmount) &&
+        (data.elPaidAmount + data.ellaPaidAmount) <= (data.totalAmount + 0.05) &&
+        (!('isSample' in data) || data.isSample is bool) &&
+        isValidId(data.createdBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPaymentRecord(data, householdId, paymentId) {
+      return data.keys().hasAll([
+          'id', 'householdId', 'expenseId', 'expenseTitle', 'category',
+          'amount', 'paidBy', 'date', 'createdBy', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'householdId', 'expenseId', 'expenseTitle', 'category',
+          'amount', 'paidBy', 'date', 'installmentNumber', 'installmentTotal',
+          'note', 'isSample', 'createdBy', 'createdAt'
+        ]) &&
+        data.id == paymentId &&
+        isValidId(data.id) &&
+        data.householdId == householdId &&
+        isValidId(data.householdId) &&
+        isValidId(data.expenseId) &&
+        data.expenseTitle is string && data.expenseTitle.size() >= 1 && data.expenseTitle.size() <= 120 &&
+        isValidCategory(data.category) &&
+        isPositiveAmount(data.amount) &&
+        isValidPartner(data.paidBy) &&
+        isValidDateString(data.date) &&
+        (!('installmentNumber' in data) || data.installmentNumber == null || (data.installmentNumber is int && data.installmentNumber >= 1 && data.installmentNumber <= 60)) &&
+        (!('installmentTotal' in data) || data.installmentTotal == null || (data.installmentTotal is int && data.installmentTotal >= 1 && data.installmentTotal <= 60)) &&
+        (!('note' in data) || (data.note is string && data.note.size() <= 160)) &&
+        (!('isSample' in data) || data.isSample is bool) &&
+        isValidId(data.createdBy) &&
+        data.createdAt is timestamp;
+    }
+
+    // =========================================================================
+    // 1. /users/{userId} — Strict Owner-Only Isolation (Zero PII cross-reads)
+    // =========================================================================
+    match /users/{userId} {
+      allow list: if false;
+      allow get: if isValidId(userId) && isOwnerUid(userId);
+      allow create: if isValidId(userId) &&
+        isOwnerUid(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/households/$(incoming().activeHouseholdId)/members/$(userId));
+      allow update: if isValidId(userId) &&
+        isOwnerUid(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().uid == existing().uid &&
+        incoming().updatedAt == request.time &&
+        (
+          // Action: Update visual/currency preferences
+          incoming().diff(existing()).affectedKeys().hasOnly(['profile', 'mode', 'currency', 'displayName', 'updatedAt']) ||
+          // Action: Switch active household (must be a verified member of target household)
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['activeHouseholdId', 'updatedAt']) &&
+            existsAfter(/databases/$(database)/documents/households/$(incoming().activeHouseholdId)/members/$(userId))
+          )
+        );
+      allow delete: if false;
+    }
+
+    // =========================================================================
+    // 2. /inviteCodes/{code} — Exact-code lookup only (no list scraping)
+    // =========================================================================
+    match /inviteCodes/{code} {
+      allow list: if false;
+      allow get: if isVerifiedUser() && isValidInviteCode(code);
+      allow create: if isVerifiedUser() &&
+        isValidInviteCode(code) &&
+        isValidInviteCodeDoc(incoming(), code) &&
+        incoming().createdAt == request.time &&
+        getAfter(/databases/$(database)/documents/households/$(incoming().householdId)).data.ownerId == request.auth.uid &&
+        getAfter(/databases/$(database)/documents/households/$(incoming().householdId)).data.inviteCode == code;
+      allow update: if false;
+      allow delete: if isVerifiedUser() &&
+        isValidInviteCode(code) &&
+        existing().createdBy == request.auth.uid;
+    }
+
+    // =========================================================================
+    // 3. /households/{householdId} — Couple Shared Space
+    // =========================================================================
+    match /households/{householdId} {
+      allow list: if false;
+      allow get: if isValidId(householdId) && isHouseholdMember(householdId);
+      allow create: if isVerifiedUser() &&
+        isValidId(householdId) &&
+        isValidHousehold(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/households/$(householdId)/members/$(request.auth.uid));
+      allow update: if isVerifiedUser() &&
+        isValidId(householdId) &&
+        isValidHousehold(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isHouseholdOwner(householdId) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'updatedAt']);
+      allow delete: if false;
+
+      // 3a. Members subcollection
+      match /members/{memberId} {
+        allow get: if isValidId(householdId) && isValidId(memberId) &&
+          (isOwnerUid(memberId) || isHouseholdMember(householdId));
+        allow list: if isValidId(householdId) && isHouseholdMember(householdId);
+        allow create: if isVerifiedUser() &&
+          isValidId(householdId) &&
+          isValidId(memberId) &&
+          memberId == request.auth.uid &&
+          isValidHouseholdMember(incoming(), memberId) &&
+          incoming().joinedAt == request.time &&
+          (
+            // Action: Household owner self-registration on creation
+            (
+              incoming().role == 'owner' &&
+              !('inviteCodeUsed' in incoming()) &&
+              getAfter(/databases/$(database)/documents/households/$(householdId)).data.ownerId == request.auth.uid
+            ) ||
+            // Action: Partner joining with a valid exact inviteCode
+            (
+              incoming().role == 'partner' &&
+              'inviteCodeUsed' in incoming() &&
+              exists(/databases/$(database)/documents/inviteCodes/$(incoming().inviteCodeUsed)) &&
+              get(/databases/$(database)/documents/inviteCodes/$(incoming().inviteCodeUsed)).data.householdId == householdId
+            )
+          );
+        allow update: if false;
+        allow delete: if isValidId(householdId) && isValidId(memberId) &&
+          isOwnerUid(memberId) && existing().role == 'partner';
+      }
+
+      // 3b. Expenses subcollection
+      match /expenses/{expenseId} {
+        allow get: if isValidId(householdId) && isValidId(expenseId) && isHouseholdMember(householdId);
+        allow list: if isValidId(householdId) && isHouseholdMember(householdId);
+        allow create: if isVerifiedUser() &&
+          isValidId(householdId) &&
+          isValidId(expenseId) &&
+          isValidExpense(incoming(), householdId, expenseId) &&
+          incoming().createdBy == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isHouseholdMember(householdId);
+        allow update: if isVerifiedUser() &&
+          isValidId(householdId) &&
+          isValidId(expenseId) &&
+          isValidExpense(incoming(), householdId, expenseId) &&
+          incoming().id == existing().id &&
+          incoming().householdId == existing().householdId &&
+          incoming().createdBy == existing().createdBy &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          isHouseholdMember(householdId) &&
+          (
+            // Action: Apply or revert a payment/abono on this expense
+            incoming().diff(existing()).affectedKeys().hasOnly(['elPaidAmount', 'ellaPaidAmount', 'updatedAt'])
+          );
+        allow delete: if isValidId(householdId) && isValidId(expenseId) && isHouseholdMember(householdId);
+      }
+
+      // 3c. Payment history subcollection
+      match /payments/{paymentId} {
+        allow get: if isValidId(householdId) && isValidId(paymentId) && isHouseholdMember(householdId);
+        allow list: if isValidId(householdId) && isHouseholdMember(householdId);
+        allow create: if isVerifiedUser() &&
+          isValidId(householdId) &&
+          isValidId(paymentId) &&
+          isValidPaymentRecord(incoming(), householdId, paymentId) &&
+          incoming().createdBy == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          isHouseholdMember(householdId) &&
+          existsAfter(/databases/$(database)/documents/households/$(householdId)/expenses/$(incoming().expenseId));
+        allow update: if false;
+        allow delete: if isValidId(householdId) && isValidId(paymentId) && isHouseholdMember(householdId);
+      }
+    }
+  }
+}

@@ -1,0 +1,318 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ==========================================================================
+   Sistema de Temas Dinámicos — 4 Combinaciones (Ella / Él × Día / Noche)
+   Contraste WCAG AA validado en todas las superficies y textos.
+   ========================================================================== */
+
+:root {
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+  --font-display: 'Fraunces', Georgia, serif;
+
+  /* Defaults: Perfil Ella + Modo Día */
+  --bg-canvas: #faf7f6;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f4eeec;
+  --bg-hover: #efe7e4;
+  --bg-segment-active: #ffffff;
+  --border-hairline: #e9dfdc;
+  --border-strong: #d7c7c2;
+
+  --text-primary: #261c1b;
+  --text-secondary: #5c4c49;
+  --text-muted: #786562;
+
+  --accent: #b5535c;
+  --accent-hover: #99414a;
+  --accent-soft: #f8eaec;
+  --accent-text: #8f3b44;
+  --accent-contrast: #ffffff;
+
+  --secondary-accent: #866380;
+  --secondary-soft: #f2ebf1;
+
+  --status-positive: #157a55;
+  --status-positive-soft: #e6f5ee;
+  --status-warning: #a85e16;
+  --status-warning-soft: #fcf0e3;
+  --status-danger: #be2b3c;
+  --status-danger-soft: #fbe9eb;
+
+  --radius-card: 20px;
+  --radius-control: 14px;
+  --radius-btn: 12px;
+  --radius-bar: 9999px;
+
+  --shadow-card: 0 1px 2px rgba(38, 28, 27, 0.04), 0 6px 20px -12px rgba(102, 58, 54, 0.08);
+  --shadow-modal: 0 24px 48px -12px rgba(38, 28, 27, 0.22);
+  --ring-focus: rgba(181, 83, 92, 0.35);
+}
+
+/* 1. Perfil "Ella" · Modo Día (Editorial cálido, rosa empolvado y lavanda suave) */
+html[data-profile="ella"][data-mode="light"] {
+  --font-display: 'Fraunces', Georgia, serif;
+  --bg-canvas: #faf7f6;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f4eeec;
+  --bg-hover: #eee6e3;
+  --bg-segment-active: #ffffff;
+  --border-hairline: #e9dfdc;
+  --border-strong: #d7c7c2;
+
+  --text-primary: #261c1b;
+  --text-secondary: #5c4c49;
+  --text-muted: #786562;
+
+  --accent: #b5535c;
+  --accent-hover: #99414a;
+  --accent-soft: #f8eaec;
+  --accent-text: #8f3b44;
+  --accent-contrast: #ffffff;
+
+  --secondary-accent: #866380;
+  --secondary-soft: #f2ebf1;
+
+  --status-positive: #157a55;
+  --status-positive-soft: #e6f5ee;
+  --status-warning: #a85e16;
+  --status-warning-soft: #fcf0e3;
+  --status-danger: #be2b3c;
+  --status-danger-soft: #fbe9eb;
+
+  --radius-card: 20px;
+  --radius-control: 14px;
+  --radius-btn: 12px;
+
+  --shadow-card: 0 1px 2px rgba(38, 28, 27, 0.04), 0 6px 20px -12px rgba(102, 58, 54, 0.08);
+  --shadow-modal: 0 24px 48px -12px rgba(38, 28, 27, 0.22);
+  --ring-focus: rgba(181, 83, 92, 0.35);
+}
+
+/* 2. Perfil "Ella" · Modo Noche (Nocturno editorial ciruela-carbón y oro rosa) */
+html[data-profile="ella"][data-mode="dark"] {
+  --font-display: 'Fraunces', Georgia, serif;
+  --bg-canvas: #161216;
+  --bg-surface: #211b20;
+  --bg-subtle: #2b232a;
+  --bg-hover: #352b34;
+  --bg-segment-active: #423541;
+  --border-hairline: #382e37;
+  --border-strong: #4e404d;
+
+  --text-primary: #f6efef;
+  --text-secondary: #cbbbc0;
+  --text-muted: #a49399;
+
+  --accent: #e08a92;
+  --accent-hover: #eba1a8;
+  --accent-soft: #3a2329;
+  --accent-text: #f0a8af;
+  --accent-contrast: #211115;
+
+  --secondary-accent: #bfa1ba;
+  --secondary-soft: #312530;
+
+  --status-positive: #4ade9f;
+  --status-positive-soft: #173329;
+  --status-warning: #f4b165;
+  --status-warning-soft: #372716;
+  --status-danger: #f57c8a;
+  --status-danger-soft: #3d1d22;
+
+  --radius-card: 20px;
+  --radius-control: 14px;
+  --radius-btn: 12px;
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --shadow-modal: 0 24px 56px -12px rgba(0, 0, 0, 0.65);
+  --ring-focus: rgba(224, 138, 146, 0.42);
+}
+
+/* 3. Perfil "Él" · Modo Día (Banca privada, pizarra limpia y azul cobalto) */
+html[data-profile="el"][data-mode="light"] {
+  --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --bg-canvas: #f4f6f9;
+  --bg-surface: #ffffff;
+  --bg-subtle: #eaf0f5;
+  --bg-hover: #e1e9f0;
+  --bg-segment-active: #ffffff;
+  --border-hairline: #dce4ec;
+  --border-strong: #c0cedb;
+
+  --text-primary: #0f172a;
+  --text-secondary: #3f4f66;
+  --text-muted: #5c6d84;
+
+  --accent: #1d4ed8;
+  --accent-hover: #1e40af;
+  --accent-soft: #e7effd;
+  --accent-text: #1d4ed8;
+  --accent-contrast: #ffffff;
+
+  --secondary-accent: #0f766e;
+  --secondary-soft: #e4f3f1;
+
+  --status-positive: #0f766e;
+  --status-positive-soft: #e4f3f1;
+  --status-warning: #b45309;
+  --status-warning-soft: #fef2e2;
+  --status-danger: #b91c1c;
+  --status-danger-soft: #fdecec;
+
+  --radius-card: 10px;
+  --radius-control: 8px;
+  --radius-btn: 8px;
+
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-modal: 0 24px 48px -12px rgba(15, 23, 42, 0.25);
+  --ring-focus: rgba(29, 78, 216, 0.35);
+}
+
+/* 4. Perfil "Él" · Modo Noche (Ejecutivo nocturno, slate #0f172a y esmeralda/cobalto) */
+html[data-profile="el"][data-mode="dark"] {
+  --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --bg-canvas: #0f172a;
+  --bg-surface: #172136;
+  --bg-subtle: #1f2d47;
+  --bg-hover: #273756;
+  --bg-segment-active: #2e4266;
+  --border-hairline: #283854;
+  --border-strong: #3b5177;
+
+  --text-primary: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+
+  --accent: #60a5fa;
+  --accent-hover: #93c5fd;
+  --accent-soft: #1b2f4e;
+  --accent-text: #93c5fd;
+  --accent-contrast: #0b1426;
+
+  --secondary-accent: #34d399;
+  --secondary-soft: #13342c;
+
+  --status-positive: #34d399;
+  --status-positive-soft: #13342c;
+  --status-warning: #fbbf24;
+  --status-warning-soft: #362910;
+  --status-danger: #f87171;
+  --status-danger-soft: #3b191e;
+
+  --radius-card: 10px;
+  --radius-control: 8px;
+  --radius-btn: 8px;
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.32);
+  --shadow-modal: 0 24px 56px -12px rgba(0, 0, 0, 0.72);
+  --ring-focus: rgba(96, 165, 250, 0.42);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    margin: 0;
+    min-height: 100dvh;
+    transition: background-color 220ms cubic-bezier(0.16, 1, 0.3, 1),
+      color 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  html[data-mode="dark"] body {
+    letter-spacing: 0.008em;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.theme-surface {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  transition: background-color 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-radius 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.theme-control {
+  border-radius: var(--radius-control);
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease,
+    border-radius 200ms ease;
+}
+
+.theme-btn {
+  border-radius: var(--radius-btn);
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease,
+    transform 120ms ease, border-radius 200ms ease;
+}
+
+.theme-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@keyframes slideUpSheet {
+  from {
+    transform: translateY(10px);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeInBackdrop {
+  from {
+    opacity: 0.7;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-sheet-in {
+  animation: slideUpSheet 150ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-backdrop-in {
+  animation: fadeInBackdrop 120ms ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
